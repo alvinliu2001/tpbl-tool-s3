@@ -1482,9 +1482,9 @@
             "position": "SF/PF"
         },
         {
-            "name": "肯刀爾",
-            "num": "2",
-            "position": "SF/PF"
+            "name": "努利",
+            "num": "0",
+            "position": "F"
         },
         {
             "name": "克雷格",
@@ -1666,9 +1666,9 @@
             "position": "SF"
         },
         {
-            "name": "蓋比",
-            "num": "18",
-            "position": "SF"
+            "name": "桑尼",
+            "num": "33",
+            "position": "PF"
         },
         {
             "name": "溫布許",
@@ -1743,9 +1743,9 @@
             "position": "PF/C"
         },
         {
-            "name": "奧獅頓",
-            "num": "32",
-            "position": "C"
+            "name": "霸分",
+            "num": "5",
+            "position": "F"
         },
         {
             "name": "迪亞洛",
@@ -1919,6 +1919,7 @@
         {
             "name": "杭特",
             "num": "12",
+            "position": "PG/SG",
             "category": "外籍"
         }
     ]
@@ -2288,6 +2289,18 @@
 
             try {
                 const data = JSON.parse(raw);
+                if (currentMode === 'monthly_mvp_award' && data._count_stats === undefined && data.award_stats) {
+                    const rows = data.award_stats.split(/[｜|\n]/).map(value => value.trim()).filter(Boolean);
+                    data._count_stats = rows.length;
+                    rows.forEach((row,index) => {
+                        const match = row.match(/^(\S+)\s+(.+)$/);
+                        const unit = match ? match[2] : '';
+                        const type = STAT_TYPES.find(item => item.val !== 'custom' && item.val.toUpperCase() === unit.toUpperCase());
+                        data['stat_val_' + index] = match ? match[1] : row;
+                        data['stat_type_' + index] = type ? type.val : 'custom';
+                        data['stat_cust_' + index] = type ? '' : unit;
+                    });
+                }
                 if (currentMode === 'career_milestone' && data.ms_level === '球員個人生涯') {
                     data.ms_level = '個人';
                     data.ms_career = true;
@@ -2952,8 +2965,7 @@
                         createPlayerSelect('award_player','得獎球員','award_team') + '</div>' +
                         createTextarea('award_lead','開場短句（不需輸入 🗣️）','請輸入得獎亮點短句',3) +
                         createTextarea('award_content','得獎表現內文','請依實際表現與數據撰寫，可分段',8) +
-                        createInput('award_nickname','統計區稱呼（選填）','例如：小高 🥷🏻 👀；留白使用球員姓名') +
-                        createTextarea('award_stats','數據列','例如：17.9 PTS｜5.4 AST｜4.8 REB｜41.4% 3P%｜19 EFF',3);
+                        '<div class="bg-gray-50 p-4 rounded-lg border border-gray-200"><p class="text-sm font-bold mb-2">本月數據（選填，可增減）</p><div id="stats_list_container" class="space-y-2"></div><button type="button" onclick="addStatItem()" class="mt-2 text-sm font-bold text-brand-gold">＋新增數據</button></div>';
                 } else if (mode === 'season_stats') {
                     html += `
                         <div>
@@ -3014,7 +3026,7 @@
                     document.getElementById('kicks_period_first').value = '10';
                     document.getElementById('kicks_period_second').value = '11';
                 }
-                if (mode === 'career_milestone') addStatItem();
+                if (mode === 'career_milestone' || mode === 'monthly_mvp_award') addStatItem();
                 if (YOUTUBE_MODES.includes(mode)) {
                     const number = document.getElementById('youtube_game_num'), select = document.getElementById('youtube_game_select');
                     number.oninput = () => {
@@ -3899,14 +3911,22 @@
                     output += '#TPBL #蝦皮購物 #TPBL例行賽 #FORREAL來真的 #momentum';
 
                 } else if (currentMode === 'monthly_mvp_award') {
-                    const month = getValue('award_month'), english = getValue('award_month_en');
+                    const month = getValue('award_month').replace('-', ' - ');
                     const team = getTeam(getValue('award_team')), player = getValue('award_player');
-                    output = '🏆 ' + toMathBoldSerif(english) + '｜' + toMathBoldSerif('Player Of The Month') + '\n\n';
-                    output += '✨ ' + month + ' 月 MVP - ' + getValue('award_kind') + '｜' + team.emoji + ' ' + team.full + ' ' + player + '\n\n';
+                    output = '🏆 ' + toMathBoldSerif('AWARDS FOR REAL') + '｜LEXAR TPBL ' + month + ' 月 MVP\n\n';
+                    output += (getValue('award_team') ? team.emoji + ' ' + team.full + ' ' : '') + player;
+                    const stats = Array.from(document.querySelectorAll('#stats_list_container > div')).map(row => {
+                        const fields = row.querySelectorAll('input[type="text"]');
+                        const type = row.querySelector('select').value;
+                        const unit = (type === 'custom' ? fields[1].value : type).toUpperCase();
+                        return fields[0].value ? (fields[0].value + ' ' + unit).trim() : '';
+                    }).filter(Boolean);
+                    if (stats.length) output += '\n' + stats.join('｜');
+                    output += '\n\n-\n\n';
                     if (getValue('award_lead')) output += '🗣️ ' + getValue('award_lead') + '\n\n';
                     if (getValue('award_content')) output += getValue('award_content') + '\n\n';
-                    if (getValue('award_stats')) output += '-\n\n📌 ' + month + ' 月的' + (getValue('award_nickname') || player) + '\n' + getValue('award_stats') + '\n\n';
-                    output += COMMON_TAGS;
+                    output += 'Presented by @lexarmemory_tw\n\n';
+                    output += '#TPBL #蝦皮購物 #TPBL例行賽 #FORREAL來真的 #LEXAR';
                 } else if (currentMode === 'monthly_mvp_vote') {
                     const month = getValue('mvp_month'), english = getValue('mvp_month_en');
                     output = '🗳️ ' + toMathBoldSerif('Vote For Real') + '｜' + toMathBoldSerif((english + ' Player Of the Month').trim()) + ' 🌟\n\n';
