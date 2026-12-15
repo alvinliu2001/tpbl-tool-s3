@@ -2896,7 +2896,6 @@
                                     <option>先選擇球隊...</option>
                                  </select>
                                  <input type="hidden" id="player_num_dummy">
-                                 <p class="text-xs text-gray-400 mt-1">*請手動補上英文名</p>
                             </div>
                         </div>
                         
@@ -2906,7 +2905,9 @@
                             <button onclick="addStatItem()" class="mt-2 text-sm font-bold text-brand-gold hover:text-yellow-600">+ 新增數據</button>
                         </div>
                         
+                        ${createInput('potw_instagram', '球員 Instagram 帳號（選填）', 'text', '例如：@su_10_16')}
                         ${createTextarea('player_desc', '球員表現描述', '', 6)}
+                        ${createInput('potw_next_intro', '下場賽事引導句（不需輸入 📌，不自動加冒號）', 'text', '例如：週日看 LEO SU 到新莊造大浪 🌊')}
                         ${createNextGameBlock("下場賽事資訊 (Next Game)")}
                     `;
                 } else if (mode === 'weekly_local_eff') {
@@ -3772,10 +3773,11 @@
                 } else if (currentMode === 'top5') {
                     output = `💣｜${toMathBoldSerif('TOP')}𝟓 ✦ ${toMathBoldSerif('Week')} ${toMathBoldSerif(getValue('week_num'))} 📢 五大好球\n\n`;
                     output += `${getValue('top5_intro')}\n\n`;
+                    output += 'Presented by @lexarmemory_tw\n\n你最喜歡哪一球？💬 留言告訴我們！\n\n';
                     
                     const formatNum = (n) => {
                         if (!n) return "";
-                        let cleanNum = n.toString().replace('#', '').trim();
+                        let cleanNum = n.toString().replace(/[#＃]/g, '').trim();
                         return '＃' + cleanNum;
                     };
 
@@ -3830,8 +3832,9 @@
                     const team = getTeam(getValue('player_team'));
                     const name = getValue('player_name_select');
                     
-                    output = `🥇 ${toMathBoldSerif('PLAYER OF THE WEEK')}｜單週表現最佳球員\n\n`;
-                    output += `${team.emoji} ${name} ${toMathBoldSerif('FOR REAL')} 🤫\n\n`;
+                    output = `🥇 ${toMathBoldSerif('NIKE PLAYER OF THE WEEK')}｜單週表現最佳球員\n\n`;
+                    const account = getValue('potw_instagram');
+                    output += `${team.emoji} ${name} ${toMathBoldSerif('FOR REAL')} 🤫${account ? ' ' + (account.startsWith('@') ? account : '@' + account) : ''}\n\n`;
                     
                     const statContainer = document.getElementById('stats_list_container');
                     let statsArr = [];
@@ -3850,6 +3853,7 @@
                     });
                     
                     output += `${toMathBoldSerif('STATS')}｜${statsArr.join(' / ')}\n\n`;
+                    output += 'Presented by @niketaipei\n\n-\n\n';
                     output += `${getValue('player_desc')}\n\n-\n\n`;
                     
                     const date = getValue('next_date');
@@ -3869,7 +3873,7 @@
                         const gameInDb = SEASON_SCHEDULE_DB.find(g => g.id == num);
                         if(gameInDb && gameInDb.arena) arena = gameInDb.arena;
 
-                        output += `📌 休息一下回來看${nameOnly}發威 👀\n`;
+                        output += `📌 ${getValue('potw_next_intro') || `下一場，${nameOnly}`}\n`;
                         output += `▌${mmdd}（${day}）｜${time}｜${away.full}（客） vs. ${home.full}（主）｜${arena}`;
                     }
                     output += `\n\n${NIKE_TAGS}`;
